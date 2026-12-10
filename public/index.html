@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador FOB | 3M Agroex</title>
+<style>
+  :root {
+    color-scheme: light;
+    --navy: #013275;
+    --ink: #142a48;
+    --muted: #4b607a;
+    --green: #1f7a3a;
+    --lime: #7dc242;
+    --yellow: #ffd500;
+    --line: #d8e1ed;
+    --paper: #fff;
+    --wash: #eef3f9;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--wash);
+    font-variant-numeric: tabular-nums;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  h1, h2, h3, p, dl, dd { margin: 0; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #176ab8; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .container { width: min(100% - 32px, 1080px); margin-inline: auto; }
+  .masthead { background: var(--navy); color: #fff; border-bottom: 4px solid var(--lime); }
+  .masthead-inner { display: flex; align-items: center; gap: 16px; padding-block: 24px; }
+  .logo { width: 60px; height: 60px; object-fit: cover; border-radius: 13px; background: #fff; }
+  h1 { font-size: clamp(1.55rem, 4vw, 2rem); line-height: 1.14; }
+  .masthead p { color: #dfedff; margin-top: 4px; font-size: .95rem; }
+  main { padding-block: 22px 38px; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  #scope { font-weight: 700; font-size: .9rem; }
+  .print-button { flex: none; border: 1px solid var(--navy); border-radius: 9px; padding: 9px 13px; background: var(--navy); color: #fff; font-size: .88rem; font-weight: 700; }
+  .print-button:hover:not(:disabled) { background: #124b97; }
+  .print-button:disabled, .step:disabled { opacity: .48; cursor: default; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .total { min-width: 0; border-radius: 15px; padding: clamp(15px, 2.5vw, 23px); background: var(--paper); border: 1px solid var(--line); border-bottom: 4px solid var(--lime); }
+  .total.destination { background: var(--yellow); border-color: var(--yellow); border-bottom-color: #d8aa00; }
+  .total h2 { font-size: .96rem; }
+  .amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; margin-block: 4px 2px; line-height: 1.14; }
+  .amount strong { font-size: clamp(1.6rem, 4.6vw, 2.75rem); overflow-wrap: anywhere; }
+  .amount span { font-size: .84rem; font-weight: 700; }
+  .secondary { font-size: .88rem; line-height: 1.45; }
+  .calculation-status { margin-top: 12px; padding: 10px 12px; background: #fff5f4; border: 1px solid #e8acaa; border-radius: 8px; color: #902523; font-weight: 650; font-size: .9rem; }
+  .columns { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; margin-top: 16px; }
+  .column { display: grid; gap: 14px; min-width: 0; }
+  .card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+  .card h2, summary { font-size: 1.07rem; font-weight: 750; }
+  .card h3 { margin-top: 14px; font-size: .91rem; }
+  .note { margin-top: 5px; color: var(--muted); font-size: .83rem; line-height: 1.4; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 13px; }
+  .field { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+  .field label { font-size: .88rem; font-weight: 700; }
+  .hint { color: var(--muted); font-size: .77rem; margin: 2px 0 5px; }
+  .input-row { display: flex; gap: 5px; margin-top: auto; }
+  .field input { min-width: 0; width: 100%; border: 1px solid #b5c5d9; border-radius: 7px; padding: 7px 8px; background: #f8fafd; color: var(--ink); font-size: 1rem; font-weight: 650; }
+  .step { flex: 0 0 34px; min-height: 36px; padding: 0; color: var(--navy); background: #e9f0fa; border: 1px solid #c6d6ea; border-radius: 7px; font-size: 1.08rem; font-weight: 750; }
+  .field input[aria-invalid="true"] { border-color: #bf403b; background: #fff6f5; }
+  .field-error { color: #902523; font-size: .77rem; margin-top: 4px; }
+  details summary { cursor: pointer; color: var(--navy); }
+  .table { margin-top: 8px; }
+  .table > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px solid #e5ebf3; font-size: .88rem; }
+  .table > div:last-child { border-bottom: 0; padding-bottom: 0; }
+  .table dd { max-width: 100%; overflow-wrap: anywhere; text-align: right; font-weight: 650; }
+  .table small { display: block; margin-top: 1px; color: var(--muted); font-size: .75rem; }
+  .table .sum { border-top: 2px solid var(--line); margin-top: 1px; color: var(--green); font-weight: 750; }
+  .chart { display: grid; grid-template-columns: 122px minmax(0, 1fr); align-items: center; gap: 18px; margin-top: 12px; }
+  .donut { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--wash); }
+  .donut::after { content: ""; width: 64%; aspect-ratio: 1; border-radius: 50%; background: var(--paper); }
+  .legend { list-style: none; padding: 0; margin: 0; font-size: .8rem; }
+  .legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 2px 0; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; }
+  .legend b { font-weight: 650; }
+  .print-only { display: none; }
+  @media (max-width: 760px) {
+    .columns { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 420px) {
+    .container { width: calc(100% - 24px); }
+    .masthead-inner { padding-block: 17px; }
+    .masthead p { font-size: .85rem; }
+    .logo { width: 49px; height: 49px; }
+    .totals { gap: 8px; }
+    .total { padding: 12px; }
+    .total h2, .secondary { font-size: .81rem; }
+    .amount strong { font-size: 1.35rem; }
+    .card { padding: 13px; }
+    .fields { gap: 9px; }
+    .step { flex-basis: 30px; }
+    .chart { grid-template-columns: 94px minmax(0, 1fr); gap: 13px; }
+  }
+  @media (max-width: 345px) {
+    .totals { grid-template-columns: 1fr; }
+    .toolbar { flex-wrap: wrap; }
+    .fields { grid-template-columns: 1fr; }
+  }
+  @page { size: A4; margin: 12mm; }
+  @media print {
+    :root { font-size: 10.5pt; color: #000; background: #fff; }
+    .container { width: 100%; }
+    .masthead { color: #000; background: #fff; border-color: #555; }
+    .masthead-inner { padding-block: 0 8px; }
+    .masthead p { color: #333; }
+    .logo { width: 45px; height: 45px; }
+    main { padding: 10px 0 0; }
+    .screen-only { display: none !important; }
+    .print-only { display: block; }
+    .totals { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .total, .total.destination, .card { background: #fff; border: 1px solid #bbb; border-radius: 6px; padding: 8px 10px; break-inside: avoid; }
+    .amount strong { font-size: 20pt; }
+    .columns { display: block; margin-top: 8px; }
+    .column { display: block; }
+    .column .card, #print-context { margin-bottom: 8px; }
+    .table > div { padding: 4px 0; }
+    .table small { display: inline; margin-left: 6px; }
+    .report-values { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin-top: 5px; font-size: .85rem; }
+    .report-values div { display: flex; justify-content: space-between; gap: 6px; }
+    .report-values dd { font-weight: 650; text-align: right; }
+  }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <img class="logo" src="data:image/jpeg;base64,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" width="60" height="60" alt="3M Agroex">
+      <div>
+        <h1><span class="screen-only">Simulador FOB</span><span class="print-only">Presupuesto estimado FOB</span></h1>
+        <p>Limón Tahití · Perú → Chile</p>
+      </div>
+    </div>
+  </header>
+  <main class="container">
+    <div class="toolbar">
+      <p id="scope" aria-live="polite"></p>
+      <button class="print-button screen-only" id="print" type="button" disabled>Imprimir / guardar PDF</button>
+    </div>
+    <section class="totals" aria-label="Resumen del presupuesto">
+      <article class="total">
+        <h2>Precio FOB por caja</h2>
+        <p class="amount"><strong id="fob-unit">—</strong><span>USD</span></p>
+        <p class="secondary">Total FOB <b id="fob-total">—</b></p>
+      </article>
+      <article class="total destination">
+        <h2>Costo estimado en Chile</h2>
+        <p class="amount"><strong id="clp-total">—</strong><span>CLP</span></p>
+        <p class="secondary"><b id="clp-unit">—</b> por caja · <b id="usd-total">—</b> en total</p>
+      </article>
+    </section>
+    <p id="calculation-status" class="calculation-status screen-only" role="status" hidden></p>
+    <noscript><p class="calculation-status">Activa JavaScript en el navegador para usar el simulador.</p></noscript>
+
+    <div class="columns">
+      <div class="column screen-only">
+        <section class="card">
+          <h2>Datos del embarque</h2>
+          <p class="note">Los valores precargados son de ejemplo. Para los decimales puedes usar coma o punto.</p>
+          <div class="fields" id="shipment-fields"></div>
+        </section>
+        <section class="card">
+          <h2>Utilidad</h2>
+          <p class="note">El último importe que edites determina el cálculo. El otro se ajusta automáticamente.</p>
+          <div class="fields" id="profit-fields"></div>
+          <p class="note" id="profit-basis"></p>
+        </section>
+        <section class="card">
+          <h2>Tipos de cambio</h2>
+          <div class="fields" id="rate-fields"></div>
+        </section>
+        <details class="card">
+          <summary>Editar maquila, cartón y otros cargos</summary>
+          <h3>Origen · Perú</h3>
+          <div class="fields" id="origin-fields"></div>
+          <h3>Destino · Chile</h3>
+          <div class="fields" id="destination-fields"></div>
+          <p class="note">El porcentaje en Chile se aplica al FOB como supuesto de esta simulación.</p>
+        </details>
+      </div>
+
+      <div class="column">
+        <section class="card print-only" id="print-context">
+          <h2>Datos del presupuesto</h2>
+          <dl class="report-values" id="report-values"></dl>
+        </section>
+        <section class="card">
+          <h2>Desglose FOB · Perú</h2>
+          <dl class="table" id="origin-results"></dl>
+          <p class="note">Cada partida en USD se redondea a centavos antes de sumarse.</p>
+        </section>
+        <section class="card">
+          <h2>Desglose del costo estimado · Chile</h2>
+          <dl class="table" id="destination-results"></dl>
+          <p class="note">El cargo porcentual sobre el FOB es un supuesto de la simulación.</p>
+        </section>
+        <section class="card screen-only" id="cost-chart" hidden>
+          <h2>Distribución del costo</h2>
+          <div class="chart">
+            <div class="donut" id="donut" aria-hidden="true"></div>
+            <ul class="legend" id="legend"></ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+<script>
+  'use strict';
+
+  const KG_PER_BOX = 24;
+  const definitions = {
+    'shipment-fields': [
+      { id: 'solkg', label: 'Costo de la fruta', hint: 'S/ por kg', initial: '3.30', decimals: 2, step: 0.10 },
+      { id: 'kg', label: 'Kilos exportables', hint: '24 kg por caja completa', initial: '25344', decimals: 0, step: 240, positive: true },
+    ],
+    'profit-fields': [
+      { id: 'profit', label: 'Utilidad por caja', hint: 'USD por caja', initial: '1.00', decimals: 4, step: 0.25 },
+      { id: 'ptot', label: 'Utilidad total', hint: 'USD por embarque', initial: '1056.00', decimals: 2 },
+    ],
+    'rate-fields': [
+      { id: 'tcpen', label: 'Soles por dólar', hint: 'PEN por USD 1', initial: '3.40', decimals: 4, step: 0.01, positive: true },
+      { id: 'tcclp', label: 'Pesos chilenos por dólar', hint: 'CLP por USD 1', initial: '947', decimals: 4, step: 5, positive: true },
+    ],
+    'origin-fields': [
+      { id: 'maquila', label: 'Maquila base', hint: 'USD por tonelada', initial: '130.00', decimals: 2 },
+      { id: 'carton', label: 'Cartón base', hint: 'USD por caja', initial: '1.85', decimals: 2 },
+      { id: 'recargo', label: 'Recargo de origen', hint: '% sobre maquila y cartón', initial: '18', decimals: 2 },
+      { id: 'operativos', label: 'Gastos operativos', hint: 'USD por embarque', initial: '387.60', decimals: 2 },
+      { id: 'senasa', label: 'Senasa / CPB', hint: 'USD por embarque', initial: '55.00', decimals: 2 },
+      { id: 'logistica', label: 'Operación logística', hint: 'USD por embarque', initial: '400.00', decimals: 2 },
+      { id: 'co', label: 'C.O.', hint: 'USD por embarque', initial: '20.00', decimals: 2 },
+      { id: 'termoregistro', label: 'Termoregistro', hint: 'USD por embarque', initial: '14.00', decimals: 2 },
+    ],
+    'destination-fields': [
+      { id: 'cargoChile', label: 'Cargo en Chile', hint: '% sobre el FOB', initial: '19', decimals: 2 },
+      { id: 'agente', label: 'Agente Chile', hint: 'USD por embarque', initial: '800.00', decimals: 2 },
+    ],
+  };
+
+  const fixedOrigin = {
+    operativos: 'Gastos operativos',
+    senasa: 'Senasa / CPB',
+    logistica: 'Operación logística',
+    co: 'C.O.',
+    termoregistro: 'Termoregistro',
+  };
+
+  const chartLabels = ['Fruta', 'Maquila', 'Cartón', 'Otros gastos', 'Utilidad', 'Cargo sobre FOB', 'Agente Chile'];
+  const chartColors = ['#1f7a3a', '#7dc242', '#ed8a24', '#357bc7', '#dca500', '#db5e44', '#8256ba'];
+  const summaryIds = ['fob-unit', 'fob-total', 'clp-total', 'clp-unit', 'usd-total'];
+  const fields = {};
+  const byId = (id) => document.getElementById(id);
+  const money = (value) => format(value, 2) + ' USD';
+  const centsToMoney = (value) => money(value / 100);
+  let profitSource = 'profit';
+
+  function format(value, min = 0, max = min) {
+    return value.toLocaleString('es-CL', {
+      minimumFractionDigits: min,
+      maximumFractionDigits: max,
+      useGrouping: true,
+    });
+  }
+
+  function element(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = value;
+    return node;
+  }
+
+  function stepButton(field, delta) {
+    const button = element('button', 'step', delta > 0 ? '+' : '−');
+    button.type = 'button';
+    button.dataset.field = field.id;
+    button.dataset.step = delta;
+    button.setAttribute('aria-label',
+      field.label + ': ' + (delta > 0 ? 'subir ' : 'bajar ') + format(Math.abs(delta), 0, 4));
+    return button;
+  }
+
+  for (const [groupId, definitionsInGroup] of Object.entries(definitions)) {
+    for (const field of definitionsInGroup) {
+      const wrapper = element('div', 'field');
+      const label = element('label', '', field.label);
+      label.htmlFor = field.id;
+      const hint = element('span', 'hint', field.hint);
+      hint.id = field.id + '-hint';
+      const error = element('span', 'field-error');
+      error.id = field.id + '-error';
+      error.hidden = true;
+
+      const input = element('input');
+      input.type = 'text';
+      input.inputMode = field.decimals ? 'decimal' : 'numeric';
+      input.id = field.id;
+      input.autocomplete = 'off';
+      input.value = field.initial;
+      input.setAttribute('aria-describedby', hint.id + ' ' + error.id);
+
+      const row = element('div', 'input-row');
+      if (field.step) row.append(stepButton(field, -field.step));
+      row.append(input);
+      if (field.step) row.append(stepButton(field, field.step));
+
+      wrapper.append(label, hint, row, error);
+      byId(groupId).append(wrapper);
+      fields[field.id] = { ...field, input, error };
+    }
+  }
+
+  function readNumber(raw, decimals) {
+    const text = raw.trim();
+    const groupedSpaces = '\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+';
+    const whole = '(?:\\d+|' + groupedSpaces + ')';
+    if (decimals === 0) {
+      const integer = new RegExp('^(?:' + whole + '|\\d{1,3}(?:[.]\\d{3})+|\\d{1,3}(?:,\\d{3})+)$');
+      if (!integer.test(text)) return undefined;
+      const value = Number(text.replace(/[., \u00a0\u202f]/g, ''));
+      return Number.isSafeInteger(value) ? value : undefined;
+    }
+    const digits = '\\d{1,' + decimals + '}';
+    const fraction = '[.,]' + digits;
+    const decimal = new RegExp('^(?:' + whole + '(?:' + fraction + ')?|' + fraction + ')$');
+    const groupedCommaDecimal = new RegExp('^\\d{1,3}(?:[.]\\d{3})+,' + digits + '$');
+    const groupedPointDecimal = new RegExp('^\\d{1,3}(?:,\\d{3})+[.]' + digits + '$');
+    let normalized;
+    if (decimal.test(text)) normalized = text.replace(/[ \u00a0\u202f]/g, '').replace(',', '.');
+    else if (groupedCommaDecimal.test(text)) normalized = text.replace(/\./g, '').replace(',', '.');
+    else if (groupedPointDecimal.test(text)) normalized = text.replace(/,/g, '');
+    else return undefined;
+    const value = Number(normalized);
+    return Number.isSafeInteger(Math.round(value * 10 ** decimals)) ? value : undefined;
+  }
+
+  function setError(field, message) {
+    field.error.textContent = message;
+    field.error.hidden = !message;
+    field.input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  }
+
+  function validate() {
+    const values = {};
+    const invalidLabels = [];
+    for (const field of Object.values(fields)) {
+      const { id, input, decimals, positive } = field;
+      if ((id === 'profit' || id === 'ptot') && id !== profitSource) {
+        setError(field, '');
+        continue;
+      }
+      const value = readNumber(input.value, decimals);
+      let message = '';
+      if (value === undefined) {
+        message = decimals ? 'Escribe un número con hasta ' + decimals + ' decimales.' : 'Escribe un número entero de kilos.';
+      } else if (positive && value === 0) {
+        message = 'Ingresa un valor mayor que cero.';
+      } else if (id === 'kg' && value % KG_PER_BOX !== 0) {
+        message = 'Usa un múltiplo de 24 kg. Con estos kilos sobran ' + format(value % KG_PER_BOX) + ' kg.';
+      }
+      if (message) invalidLabels.push(field.label);
+      else values[id] = value;
+      setError(field, message);
+    }
+    return { values, invalidLabels };
+  }
+
+  function roundPositive(value) {
+    return Math.round(value * (1 + Number.EPSILON));
+  }
+
+  function toCents(value) {
+    return roundPositive(value * 100);
+  }
+
+  function calculateBudget(v, source) {
+    const boxes = v.kg / KG_PER_BOX;
+    const fruitSoles = v.kg * v.solkg;
+    const tons = roundPositive(v.kg / 10) / 100;
+    const multiplier = 1 + v.recargo / 100;
+    const maquilaRate = v.maquila * multiplier;
+    const cartonRate = v.carton * multiplier;
+    const fruit = toCents(fruitSoles / v.tcpen);
+    const maquila = toCents(tons * maquilaRate);
+    const carton = toCents(boxes * cartonRate);
+    const fixed = Object.fromEntries(Object.keys(fixedOrigin).map((id) => [id, toCents(v[id])]));
+    const other = Object.values(fixed).reduce((sum, value) => sum + value, 0);
+    const profit = toCents(source === 'ptot' ? v.ptot : boxes * v.profit);
+    const fob = fruit + maquila + carton + other + profit;
+    const cargoChile = roundPositive(fob * v.cargoChile / 100);
+    const agente = toCents(v.agente);
+    const final = fob + cargoChile + agente;
+    const clp = roundPositive(final / 100 * v.tcclp);
+    if (![fob, final, clp, toCents(fruitSoles)].every(Number.isSafeInteger)) return null;
+    return {
+      boxes, fruitSoles, tons, maquilaRate, cartonRate,
+      fruit, maquila, carton, fixed, other, profit, fob, cargoChile, agente, final, clp,
+      fobPerBox: fob / 100 / boxes,
+      clpPerBox: roundPositive(final / 100 * v.tcclp / boxes),
+    };
+  }
+
+  function syncProfit(values, boxes) {
+    if (profitSource === 'ptot') {
+      fields.profit.input.value = boxes && values.ptot !== undefined ? (values.ptot / boxes).toFixed(4) : '';
+      byId('profit-basis').textContent = 'Se aplica la utilidad total. El importe por caja se muestra redondeado a cuatro decimales.';
+    } else {
+      fields.ptot.input.value = boxes && values.profit !== undefined ? (toCents(values.profit * boxes) / 100).toFixed(2) : '';
+      byId('profit-basis').textContent = 'La utilidad por caja se multiplica por la cantidad de cajas.';
+    }
+  }
+
+  function item(label, amount, detail = '', total = false) {
+    return { label, amount, detail, total };
+  }
+
+  function renderTable(id, entries) {
+    const list = byId(id);
+    list.replaceChildren();
+    for (const row of entries) {
+      const line = element('div', row.total ? 'sum' : '');
+      const label = element('dt', '', row.label);
+      if (row.detail) label.append(element('small', '', row.detail));
+      line.append(label, element('dd', '', row.amount));
+      list.append(line);
+    }
+  }
+
+  function amountOrEmpty(value) {
+    return value === undefined ? '—' : centsToMoney(value);
+  }
+
+  function renderDetails(v, b) {
+    const origin = [
+      item('Fruta', amountOrEmpty(b?.fruit), b ?
+        format(v.kg) + ' kg × S/ ' + format(v.solkg, 2) + ' = S/ ' + format(b.fruitSoles, 2) : ''),
+      item('Maquila', amountOrEmpty(b?.maquila), b ?
+        format(b.tons, 2) + ' t redondeadas × ' + format(b.maquilaRate, 2, 6) + ' USD/t, con recargo' : ''),
+      item('Cartón', amountOrEmpty(b?.carton), b ?
+        format(b.boxes) + ' cajas × ' + format(b.cartonRate, 2, 6) + ' USD/caja, con recargo' : ''),
+      ...Object.entries(fixedOrigin).map(([id, label]) => item(label, amountOrEmpty(b?.fixed[id]))),
+      item('Utilidad', amountOrEmpty(b?.profit), !b ? '' : profitSource === 'ptot' ?
+        'Importe total capturado' : format(b.boxes) + ' cajas × ' + format(v.profit, 2, 4) + ' USD/caja'),
+      item('Precio FOB total', amountOrEmpty(b?.fob), '', true),
+    ];
+    const destination = [
+      item('Precio FOB total', amountOrEmpty(b?.fob)),
+      item('Cargo sobre FOB', amountOrEmpty(b?.cargoChile), b ? format(v.cargoChile, 0, 2) + ' % del FOB' : ''),
+      item('Agente Chile', amountOrEmpty(b?.agente)),
+      item('Costo estimado en Chile', amountOrEmpty(b?.final), '', true),
+    ];
+    renderTable('origin-results', origin);
+    renderTable('destination-results', destination);
+  }
+
+  function renderPrintValues(v, b) {
+    const list = byId('report-values');
+    list.replaceChildren();
+    if (!b) return;
+    const entries = [
+      ['Kilos exportables', format(v.kg) + ' kg'],
+      ['Costo de la fruta', 'S/ ' + format(v.solkg, 2) + ' por kg'],
+      ['Soles por USD 1', format(v.tcpen, 2, 4)],
+      ['CLP por USD 1', format(v.tcclp, 0, 4)],
+      ['Recargo de origen', format(v.recargo, 0, 2) + ' %'],
+      ['Cálculo de utilidad', profitSource === 'ptot' ? 'Por embarque' : 'Por caja'],
+    ];
+    for (const [label, value] of entries) {
+      const line = element('div');
+      line.append(element('dt', '', label), element('dd', '', value));
+      list.append(line);
+    }
+  }
+
+  function renderChart(b) {
+    const chart = byId('cost-chart');
+    chart.hidden = !b || b.final === 0;
+    if (chart.hidden) return;
+    const amounts = [b.fruit, b.maquila, b.carton, b.other, b.profit, b.cargoChile, b.agente];
+    const legend = byId('legend');
+    legend.replaceChildren();
+    const segments = [];
+    let previous = 0;
+    amounts.forEach((amount, i) => {
+      const percent = amount / b.final * 100;
+      const limit = Math.min(100, previous + percent);
+      const color = chartColors[i];
+      if (amount) segments.push(color + ' ' + previous + '% ' + limit + '%');
+      previous = limit;
+      const line = element('li');
+      const swatch = element('i');
+      swatch.style.backgroundColor = color;
+      swatch.setAttribute('aria-hidden', 'true');
+      line.append(swatch, element('span', '', chartLabels[i]), element('b', '', format(percent, 1) + ' %'));
+      legend.append(line);
+    });
+    byId('donut').style.background = 'conic-gradient(' + segments.join(', ') + ')';
+  }
+
+  function update() {
+    const { values, invalidLabels } = validate();
+    const valid = invalidLabels.length === 0;
+    const boxes = values.kg && values.kg / KG_PER_BOX;
+    syncProfit(values, boxes);
+    const budget = valid ? calculateBudget(values, profitSource) : null;
+    byId('scope').textContent = boxes ? format(boxes) + ' cajas · 24 kg por caja' : 'Embarque · 24 kg por caja';
+    byId('print').disabled = !budget;
+
+    const status = byId('calculation-status');
+    const message = budget ? '' : valid ?
+      'El presupuesto supera el rango de cálculo. Revisa los importes.' :
+      'Revisa ' + invalidLabels.map((label) => '«' + label + '»').join(', ') + ' para calcular el presupuesto.';
+    if (status.textContent !== message) status.textContent = message;
+    status.hidden = !message;
+
+    const summary = budget ? [
+      format(budget.fobPerBox, 2),
+      centsToMoney(budget.fob),
+      format(budget.clp),
+      format(budget.clpPerBox) + ' CLP',
+      centsToMoney(budget.final),
+    ] : summaryIds.map(() => '—');
+    summaryIds.forEach((id, index) => { byId(id).textContent = summary[index]; });
+    renderDetails(values, budget);
+    renderPrintValues(values, budget);
+    renderChart(budget);
+  }
+
+  function editField(id) {
+    if (id === 'profit' || id === 'ptot') profitSource = id;
+    update();
+  }
+
+  for (const { id, input } of Object.values(fields)) {
+    input.addEventListener('input', () => editField(id));
+  }
+  for (const button of document.querySelectorAll('.step')) {
+    button.addEventListener('click', () => {
+      const { field: id, step } = button.dataset;
+      const field = fields[id];
+      const current = readNumber(field.input.value, field.decimals);
+      if (current === undefined) {
+        field.input.focus();
+        return;
+      }
+      const next = Math.max(0, current + Number(step));
+      if (field.positive && (next === 0 || (id === 'kg' && next % KG_PER_BOX !== 0))) {
+        field.input.focus();
+        return;
+      }
+      field.input.value = field.decimals ?
+        next.toFixed(field.decimals).replace(/0+$/, '').replace(/\.$/, '') : String(next);
+      editField(id);
+    });
+  }
+  byId('print').addEventListener('click', () => window.print());
+  update();
+</script>
+</body>
+</html>
